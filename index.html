@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maam Raaga</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#d35400">
+<style>
+:root{color-scheme:light;--bg:#f5f6f8;--card:#fff;--txt:#17202a;--mut:#667080;--acc:#d35400;--go:#12713c;--line:#dde1e7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101317;--card:#1a1f26;--txt:#eef1f5;--mut:#a5aebb;--acc:#ff9142;--go:#1b8a4c;--line:#2c333d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101317;--card:#1a1f26;--txt:#eef1f5;--mut:#a5aebb;--acc:#ff9142;--go:#1b8a4c;--line:#2c333d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:14px 12px 110px}
+h1{margin:0 0 10px;color:var(--acc);font-size:27px}
+input,.art,nav button{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+input{display:block;width:100%;padding:12px;margin-bottom:8px;border-radius:12px;font:inherit}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+nav button{padding:8px 14px;border-radius:20px;white-space:nowrap;font:inherit}
+nav button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+#liste{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.art{border-radius:14px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.art i{font-size:46px;font-style:normal}
+.art b{flex:1;font-weight:600}
+.art span{color:var(--acc);font-weight:700}
+.art div{display:flex;justify-content:space-between;align-items:center}
+.art button{width:38px;height:38px;border-radius:50%;border:1px solid var(--acc);background:none;color:var(--acc);font-size:21px}
+.barre{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+#go{display:block;max-width:536px;margin:auto;text-align:center;background:var(--go);color:#fff;padding:14px;border-radius:14px;font-weight:700;text-decoration:none}
+#go[aria-disabled="true"]{opacity:.55}
+</style>
+</head>
+<body>
+<main>
+<h1>Maam Raaga</h1>
+<p style="margin:-6px 0 12px;color:var(--mut)">Démonstration : articles et prix d’exemple.</p>
+<input id="cherche" type="search" placeholder="Chercher un article" aria-label="Chercher un article">
+<nav id="cats"></nav>
+<div id="liste"></div>
+<input id="client" placeholder="Votre nom" aria-label="Votre nom">
+<input id="lieu" placeholder="Votre quartier" aria-label="Votre quartier">
+</main>
+<div class="barre"><a id="go" target="_blank" rel="noopener"></a></div>
+<script>
+// Votre numéro WhatsApp, avec 226 devant, sans espaces. Vide : on choisit le contact.
+const NUMERO = "";
+const articles = [
+ ["Habits","👔","Chemise Faso Dan Fani",7500],["Habits","👗","Robe en pagne",6000],["Habits","👟","Baskets",8000],
+ ["Téléphones","📱","Téléphone Android d’occasion",35000],["Téléphones","🎧","Écouteurs",2500],["Téléphones","🔌","Chargeur",2000],
+ ["Maison","🌀","Ventilateur",17500],["Maison","🍲","Marmite",5000]];
+const $ = id => document.getElementById(id);
+const prix = n => n.toLocaleString("fr-FR") + " F";
+const q = articles.map(() => 0);
+let cat = "Tout";
+function voir(){
+  $("cats").innerHTML = ["Tout", ...new Set(articles.map(a => a[0]))].map(c => `<button data-c="${c}" aria-pressed="${c === cat}">${c}</button>`).join("");
+  const s = $("cherche").value.toLowerCase();
+  $("liste").innerHTML = articles.map(([c,i,n,p],k) => (cat === "Tout" || c === cat) && n.toLowerCase().includes(s) ? `<article class="art"><i>${i}</i><b>${n}</b><span>${prix(p)}</span><div><button data-k="${k}" data-d="-1" aria-label="Enlever ${n}">−</button>${q[k]}<button data-k="${k}" data-d="1" aria-label="Ajouter ${n}">+</button></div></article>` : "").join("") || "<p>Aucun article trouvé.</p>";
+  panier();
+}
+function panier(){
+  let total = 0, l = [];
+  articles.forEach(([,,n,p],k) => { if(q[k]){ total += q[k]*p; l.push(`- ${q[k]} x ${n} (${prix(q[k]*p)})`); } });
+  const go = $("go");
+  go.textContent = total ? `Commander sur WhatsApp · ${prix(total)}` : "Votre panier est vide";
+  go.setAttribute("aria-disabled", !total);
+  if(total) go.href = `https://wa.me/${NUMERO}?text=` + encodeURIComponent(`Bonjour, je voudrais commander :\n${l.join("\n")}\nTotal : ${prix(total)}\nNom : ${$("client").value}\nQuartier : ${$("lieu").value}`);
+  else go.removeAttribute("href");
+}
+$("cats").onclick = e => { const b = e.target.closest("button"); if(b){ cat = b.dataset.c; voir(); } };
+$("liste").onclick = e => { const b = e.target.closest("button"); if(b){ const k = +b.dataset.k; q[k] = Math.max(0, q[k] + +b.dataset.d); voir(); } };
+$("cherche").oninput = voir;
+$("client").oninput = $("lieu").oninput = panier;
+voir();
+</script>
+</body>
+</html>
